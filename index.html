@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Master - Test Your Knowledge</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Setup Phase -->
+    <div id="setupPhase" class="container">
+        <div class="header fade-in">
+            <h1>🧠 Quiz Master</h1>
+            <p>Test your knowledge and challenge yourself!</p>
+        </div>
+
+        <div class="setup-form slide-in">
+            <!-- Number of Questions -->
+            <div class="form-section">
+                <h3>📊 Number of Questions</h3>
+                <div class="button-group">
+                    <button class="quiz-button question-btn" data-amount="5">5 Questions</button>
+                    <button class="quiz-button question-btn selected" data-amount="10">10 Questions</button>
+                    <button class="quiz-button question-btn" data-amount="15">15 Questions</button>
+                    <button class="quiz-button question-btn" data-amount="20">20 Questions</button>
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="form-section">
+                <h3>🎯 Choose Category</h3>
+                <div class="category-grid">
+                    <div class="category-card selected" data-category="any">
+                        <div class="icon">🎲</div>
+                        <div class="label">Any Category</div>
+                    </div>
+                    <div class="category-card" data-category="9">
+                        <div class="icon">🧠</div>
+                        <div class="label">General Knowledge</div>
+                    </div>
+                    <div class="category-card" data-category="21">
+                        <div class="icon">⚽</div>
+                        <div class="label">Sports</div>
+                    </div>
+                    <div class="category-card" data-category="27">
+                        <div class="icon">🐾</div>
+                        <div class="label">Animals</div>
+                    </div>
+                    <div class="category-card" data-category="28">
+                        <div class="icon">🚗</div>
+                        <div class="label">Vehicles</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Difficulty -->
+            <div class="form-section">
+                <h3>⚡ Difficulty Level</h3>
+                <div class="button-group">
+                    <button class="quiz-button difficulty-btn easy" data-difficulty="easy">😊 Easy</button>
+                    <button class="quiz-button difficulty-btn medium selected" data-difficulty="medium">😐 Medium</button>
+                    <button class="quiz-button difficulty-btn hard" data-difficulty="hard">😤 Hard</button>
+                    <button class="quiz-button difficulty-btn any" data-difficulty="any">🎲 Any</button>
+                </div>
+            </div>
+
+            <!-- Question Type -->
+            <div class="form-section">
+                <h3>❓ Question Type</h3>
+                <div class="button-group">
+                    <button class="quiz-button type-btn selected" data-type="any">🎯 Any Type</button>
+                    <button class="quiz-button type-btn" data-type="multiple">📝 Multiple Choice</button>
+                    <button class="quiz-button type-btn" data-type="boolean">✅ True/False</button>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <div class="start-btn-container">
+                <button id="startQuizBtn" class="start-btn">🚀 Start Quiz</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Phase -->
+    <div id="loadingPhase" class="hidden container">
+        <div class="loading-wrapper">
+            <div class="loading-icon">🎯</div>
+            <h2>Preparing Your Quiz...</h2>
+            <div class="progress-container">
+                <div class="progress-bar"></div>
+            </div>
+            <p>Getting the best questions for you!</p>
+        </div>
+    </div>
+
+    <!-- Quiz Phase -->
+    <div id="quizPhase" class="hidden container">
+        <div class="quiz-wrapper">
+            <div class="quiz-header">
+                <div>Question <span id="currentQuestion">1</span> of <span id="totalQuestions">10</span></div>
+                <div>Score: <span id="currentScore">0</span></div>
+            </div>
+
+            <div class="progress-container small">
+                <div id="quizProgress" class="progress-bar"></div>
+            </div>
+
+            <div class="question-card">
+                <div class="question-meta">
+                    <div id="categoryIcon" class="icon">🧠</div>
+                    <div id="questionCategory" class="category">General Knowledge</div>
+                    <div id="questionDifficulty" class="difficulty medium">Medium</div>
+                </div>
+
+                <h2 id="questionText" class="text-center">Loading question...</h2>
+                <div id="answersContainer" class="answers-container"></div>
+            </div>
+
+            <div class="next-btn-container">
+                <button id="nextBtn" class="quiz-button hidden">Next Question →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Phase -->
+    <div id="resultsPhase" class="hidden container">
+        <div class="results-wrapper bounce-in">
+            <div id="resultIcon" class="result-icon">🎉</div>
+            <h2>Quiz Complete!</h2>
+            <div class="score-display"><span id="finalScore">0</span>/<span id="finalTotal">10</span></div>
+            <div id="scorePercentage" class="percentage">0%</div>
+            <div id="resultMessage" class="result-message">Great job! You're a quiz master!</div>
+            <div class="results-buttons">
+                <button id="playAgainBtn" class="quiz-button">🔄 Play Again</button>
+                <button id="newQuizBtn" class="quiz-button">⚙️ New Setup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+// =========================
+// QUIZ CONFIGURATION
+// =========================
+let quizConfig = {
+    amount: 10,
+    category: 'any',
+    difficulty: 'medium',
+    type: 'any'
+};
+
+// =========================
+// QUIZ STATE VARIABLES
+// =========================
+let questions = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let selectedAnswer = null;
+
+// =========================
+// AUDIO FEEDBACK
+// =========================
+const correctSound = new Audio('correct-6033.mp3'); // Path to correct answer sound
+const wrongSound = new Audio('wrong-answer-129254.mp3');     // Path to wrong answer sound
+
+// =========================
+// DOM ELEMENTS
+// =========================
+const setupPhase = document.getElementById('setupPhase');
+const loadingPhase = document.getElementById('loadingPhase');
+const quizPhase = document.getElementById('quizPhase');
+const resultsPhase = document.getElementById('resultsPhase');
+
+const categoryIcons = {
+    'any': '🎲',
+    '9': '🧠',
+    '21': '⚽',
+    '27': '🐾',
+    '28': '🚗'
+};
+
+// =========================
+// HELPER FUNCTIONS
+// =========================
+function decodeHTML(text) {
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = text;
+    return textarea.value;
+}
+
+function shuffleArray(array) {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+}
+
+function showPhase(phase) {
+    setupPhase.classList.add('hidden');
+    loadingPhase.classList.add('hidden');
+    quizPhase.classList.add('hidden');
+    resultsPhase.classList.add('hidden');
+    phase.classList.remove('hidden');
+}
+
+function updateButtonSelection(buttons, selectedButton) {
+    buttons.forEach(btn => btn.classList.remove('selected'));
+    selectedButton.classList.add('selected');
+}
+
+// =========================
+// EVENT LISTENERS
+// =========================
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelector('[data-amount="10"]').classList.add('selected');
+    document.querySelector('[data-difficulty="medium"]').classList.add('selected');
+    document.querySelector('[data-type="any"]').classList.add('selected');
+
+    const questionBtns = document.querySelectorAll('.question-btn');
+    questionBtns.forEach(btn => btn.addEventListener('click', function () {
+        quizConfig.amount = parseInt(this.dataset.amount);
+        updateButtonSelection(questionBtns, this);
+    }));
+
+    const categoryBtns = document.querySelectorAll('.category-card');
+    categoryBtns.forEach(btn => btn.addEventListener('click', function () {
+        quizConfig.category = this.dataset.category;
+        updateButtonSelection(categoryBtns, this);
+    }));
+
+    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+    difficultyBtns.forEach(btn => btn.addEventListener('click', function () {
+        quizConfig.difficulty = this.dataset.difficulty;
+        updateButtonSelection(difficultyBtns, this);
+    }));
+
+    const typeBtns = document.querySelectorAll('.type-btn');
+    typeBtns.forEach(btn => btn.addEventListener('click', function () {
+        quizConfig.type = this.dataset.type;
+        updateButtonSelection(typeBtns, this);
+    }));
+
+    document.getElementById('startQuizBtn').addEventListener('click', startQuiz);
+    document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+
+    document.getElementById('playAgainBtn').addEventListener('click', function () {
+        resetQuiz();
+        startQuiz();
+    });
+
+    document.getElementById('newQuizBtn').addEventListener('click', function () {
+        resetQuiz();
+        showPhase(setupPhase);
+    });
+});
+
+// =========================
+// QUIZ FUNCTIONS
+// =========================
+async function startQuiz() {
+    showPhase(loadingPhase);
+
+    const progressBar = document.querySelector('.progress-bar');
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+        progress += 10;
+        progressBar.style.width = progress + '%';
+        if (progress >= 100) clearInterval(progressInterval);
+    }, 100);
+
+    try {
+        let apiUrl = `https://opentdb.com/api.php?amount=${quizConfig.amount}`;
+        if (quizConfig.category !== 'any') apiUrl += `&category=${quizConfig.category}`;
+        if (quizConfig.difficulty !== 'any') apiUrl += `&difficulty=${quizConfig.difficulty}`;
+        if (quizConfig.type !== 'any') apiUrl += `&type=${quizConfig.type}`;
+
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+
+        if (data.response_code === 0) {
+            questions = data.results;
+            currentQuestionIndex = 0;
+            score = 0;
+            setTimeout(() => {
+                showPhase(quizPhase);
+                displayQuestion();
+            }, 1000);
+        } else {
+            alert('Could not load questions. Try again.');
+            showPhase(setupPhase);
+        }
+    } catch (error) {
+        console.error('Error fetching questions:', error);
+        alert('Error loading quiz.');
+        showPhase(setupPhase);
+    }
+}
+
+function displayQuestion() {
+    const question = questions[currentQuestionIndex];
+    document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+    document.getElementById('totalQuestions').textContent = questions.length;
+    document.getElementById('currentScore').textContent = score;
+
+    const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+    document.getElementById('quizProgress').style.width = progress + '%';
+
+    const categoryIcon = categoryIcons[quizConfig.category] || '🧠';
+    document.getElementById('categoryIcon').textContent = categoryIcon;
+    document.getElementById('questionCategory').textContent = question.category;
+
+    const difficultyElement = document.getElementById('questionDifficulty');
+    difficultyElement.textContent = question.difficulty.charAt(0).toUpperCase() + question.difficulty.slice(1);
+    difficultyElement.className = `difficulty ${question.difficulty}`;
+
+    document.getElementById('questionText').textContent = decodeHTML(question.question);
+
+    let answers = question.type === 'boolean'
+        ? ['True', 'False']
+        : shuffleArray([...question.incorrect_answers, question.correct_answer]);
+
+    const answersContainer = document.getElementById('answersContainer');
+    answersContainer.className = 'answers-container';
+    answersContainer.innerHTML = '';
+
+    answers.forEach(answer => {
+        const button = document.createElement('button');
+        button.className = 'quiz-button answer-btn';
+        button.textContent = decodeHTML(answer);
+        button.addEventListener('click', () => selectAnswer(answer, button));
+        answersContainer.appendChild(button);
+    });
+
+    document.getElementById('nextBtn').classList.add('hidden');
+    selectedAnswer = null;
+}
+
+function selectAnswer(answer, buttonElement) {
+    if (selectedAnswer !== null) return;
+
+    selectedAnswer = answer;
+    const question = questions[currentQuestionIndex];
+    const isCorrect = answer === question.correct_answer;
+
+    if (isCorrect) {
+        score++;
+        document.getElementById('currentScore').textContent = score;
+        correctSound.play(); // 🔊 play correct sound
+    } else {
+        wrongSound.play(); // 🔊 play wrong sound
+    }
+
+    const answerButtons = document.querySelectorAll('.answer-btn');
+    answerButtons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === decodeHTML(question.correct_answer)) {
+            btn.classList.add('correct');
+        } else if (btn === buttonElement && !isCorrect) {
+            btn.classList.add('incorrect');
+        }
+    });
+
+    setTimeout(() => {
+        document.getElementById('nextBtn').classList.remove('hidden');
+    }, 300);
+}
+
+function nextQuestion() {
+    currentQuestionIndex++;
+    if (currentQuestionIndex < questions.length) {
+        displayQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function showResults() {
+    showPhase(resultsPhase);
+    const percentage = Math.round((score / questions.length) * 100);
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('finalTotal').textContent = questions.length;
+    document.getElementById('scorePercentage').textContent = percentage + '%';
+
+    const resultIcon = document.getElementById('resultIcon');
+    const resultMessage = document.getElementById('resultMessage');
+
+    if (percentage >= 90) {
+        resultIcon.textContent = '🏆';
+        resultMessage.textContent = 'Outstanding! You\'re a true quiz champion!';
+    } else if (percentage >= 70) {
+        resultIcon.textContent = '🎉';
+        resultMessage.textContent = 'Great job! You really know your stuff!';
+    } else if (percentage >= 50) {
+        resultIcon.textContent = '👍';
+        resultMessage.textContent = 'Good work! Keep learning and improving!';
+    } else {
+        resultIcon.textContent = '📚';
+        resultMessage.textContent = 'Keep studying! Practice makes perfect!';
+    }
+}
+
+function resetQuiz() {
+    questions = [];
+    currentQuestionIndex = 0;
+    score = 0;
+    selectedAnswer = null;
+}
+</script>
+
+</body>
+</html>
